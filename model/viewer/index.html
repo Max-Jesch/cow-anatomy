@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cow anatomy model</title>
+<style>
+:root{--bg:#e9e7e1;--ink:#24201c;--mut:#7a736a;--line:#d3cec4;--card:#f5f3ee;--acc:#8d2f25}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1b19;--ink:#ece7df;--mut:#9a9389;--line:#3a3632;--card:#272421;--acc:#e0806f}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;display:block;touch-action:none;outline:none}
+.panel{position:fixed;left:16px;top:16px;width:236px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 10px;max-height:calc(100% - 32px);overflow:auto}
+h1{font-size:15px;margin:0 0 10px;font-weight:650}h2{font-size:12px;margin:14px 0 4px;font-weight:600;color:var(--mut)}
+label.r{display:flex;align-items:center;gap:9px;padding:4px 0;cursor:pointer}label.r input{accent-color:var(--acc);margin:0;width:15px;height:15px}label.r span:last-child{margin-left:auto;color:var(--mut);font-variant-numeric:tabular-nums}
+.sw{width:9px;height:9px;border-radius:50%}input[type=range]{width:100%;accent-color:var(--acc);margin:4px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:5px 0}.seg button{flex:1;border:0;background:none;color:inherit;font:inherit;font-size:12.5px;padding:5px 2px;cursor:pointer;border-left:1px solid var(--line)}.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.info{position:fixed;right:16px;top:16px;width:290px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:none}.info b{display:block;font-size:16px;font-weight:650}.info i{color:var(--mut)}.info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0}.info dt{color:var(--mut)}.info dd{margin:0}.info button,.wide{border:1px solid var(--line);background:none;color:inherit;font:inherit;border-radius:7px;padding:5px 10px;cursor:pointer;margin-right:6px}.wide{width:100%;margin-top:8px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}#q{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:transparent;color:inherit;font:inherit}#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut)}
+@media(max-width:720px){.panel{width:190px;padding:10px}.info{left:16px;right:16px;top:auto;bottom:16px;width:auto}}
+</style></head><body>
+<div id="load">Loading model…</div>
+<div class="panel" id="p" hidden><h1>Cow anatomy model</h1><input id="q" list="names" placeholder="Find a part" aria-label="Find a part"><datalist id="names"></datalist>
+<h2>Layers</h2><div id="layers"></div><h2>Muscles</h2><div class="seg" id="peel"><button data-v="2" aria-pressed="true">All</button><button data-v="1">No cover</button><button data-v="0">Deep</button></div>
+<h2>Cut</h2><div class="seg" id="ax"><button data-v="" aria-pressed="true">Off</button><button data-v="y">Side</button><button data-v="x">Length</button><button data-v="z">Height</button></div><input type="range" id="cut" min="0" max="1000" value="500" aria-label="Cut position" disabled>
+<h2>View</h2><div class="seg" id="vw"><button data-v="L">Left</button><button data-v="R">Right</button><button data-v="F">Front</button><button data-v="B">Rear</button><button data-v="T">Top</button></div><button class="wide" id="reset">Show everything again</button></div>
+<div class="info" id="info"><b id="ie"></b><i id="il"></i><dl id="id"></dl><button id="hide">Hide</button><button id="solo">Show alone</button></div>
+<script src="three.min.js"></script><script src="data.js"></script>
+<script>
+const $=i=>document.getElementById(i),T=THREE;T.ColorManagement.legacyMode=false;
+setTimeout(()=>{
+const raw=atob(COWB),B=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)B[i]=raw.charCodeAt(i);window.COWB=null;
+const rn=new T.WebGLRenderer({antialias:true,alpha:true});rn.setPixelRatio(Math.min(devicePixelRatio,2));rn.localClippingEnabled=true;rn.outputEncoding=T.sRGBEncoding;rn.toneMapping=T.ACESFilmicToneMapping;rn.toneMappingExposure=1.02;document.body.prepend(rn.domElement);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.05,40);cam.up.set(0,0,1);sc.add(new T.HemisphereLight(0xfaf6ef,0x8c8078,.72));const key=new T.DirectionalLight(0xfff3e6,1.05),rim=new T.DirectionalLight(0xdfe8ff,.5);sc.add(key,key.target,rim);
+// fibre texture: soft streaks along u
+const N=256,px=new Uint8Array(N*N*4);let row=[];for(let y=0;y<N;y++)row.push(Math.random());for(let y=0;y<N;y++){let a=row[y]*.6+row[(y+1)%N]*.25+row[(y>>3)%32]*.35,ph=Math.random()*6.3;for(let x=0;x<N;x++){let v=195+55*(a-.5)+16*Math.sin(x/N*6.283*2+ph),i=(y*N+x)*4;px[i]=px[i+1]=px[i+2]=Math.max(120,Math.min(255,v));px[i+3]=255}}
+const tex=new T.DataTexture(px,N,N);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=8;tex.encoding=T.sRGBEncoding;tex.needsUpdate=true;
+const SY={integument:['Skin and claws',0x7d4a2b],muscle:['Muscles',0xa5382c],tendon:['Tendons and ligaments',0xe3dac4],bone:['Bones',0xddcfae],cartilage:['Cartilage and discs',0xb4c6cd],organ:['Organs',0xb98a72],vessel:['Vessels',0xb3221d],nerve:['Nerves',0xdcc15a]};
+const OC={heart:0x9b3a30,diaphragm:0xa8463a,lung:0xd9a09a,trachea:0xd9d6c8,bronch:0xd9d6c8,larynx:0xd9d6c8,oesophagus:0xc08478,rumen:0xb79f7c,reticulum:0xab8f69,omasum:0xa08566,abomasum:0xc79384,liver:0x6e2a22,spleen:0x6d3548,kidney:0x7c2d25,caecum:0x9a9a74,colon:0xa8966f,duodenum:0xd09c8b,jejunum:0xd29d8e,uterus:0xcd8a8c,udder:0xd9a79e,eyeball:0x2a1d15,tongue:0xc4807a,gallbladder:0x6f8248,brain:0xd8b1a8,arteries:0xb3221d,veins:0x3a4a94,hoof:0x3a322b,dewclaw:0x3a322b,tail_switch:0x3b2a1e,ear:0x7d4a2b,ovaries:0xd9b48f,urinary:0xd8bd8c,ureters:0xd8bd8c};
+const colorOf=c=>{for(const k in OC)if(c.id.startsWith(k))return OC[k];return SY[c.s][1]};
+const planes=[],on={integument:false,muscle:true,tendon:true,bone:true,cartilage:true,organ:true,vessel:true,nerve:true},hidden=new Set;let solo=null,peel=2,M=[];
+const th=new T.Color(0xe6dcc6);
+for(const c of COW){const g=new T.BufferGeometry,q=new Uint16Array(B.buffer,c.p,c.n*4),P=new Float32Array(c.n*3);for(let i=0;i<c.n;i++)for(let k=0;k<3;k++)P[i*3+k]=c.lo[k]+q[i*4+k]*c.sc[k];g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(new T.BufferAttribute(c.w==2?new Uint16Array(B.buffer,c.i,c.t):new Uint32Array(B.buffer,c.i,c.t),1));g.computeVertexNormals();
+ const o={roughness:c.s=='organ'?.42:.58,metalness:0,clippingPlanes:planes,side:T.DoubleSide};
+ if(c.k!==undefined){const u=new Uint16Array(B.buffer,c.u,c.n*2),U=new Float32Array(c.n*2),t=new Uint8Array(B.buffer,c.k,c.n),C=new Float32Array(c.n*3),r=.86+.28*((c.id.length*7+c.id.charCodeAt(2)*13)%17)/17,b=new T.Color(0x9c4034).multiplyScalar(r),z=new T.Color;for(let i=0;i<c.n;i++){U[i*2]=(c.um[0]+u[i*2]/65535*c.us)*5;U[i*2+1]=(c.um[1]+u[i*2+1]/65535*c.us)*11;z.copy(b).lerp(th,t[i]/255);C[i*3]=z.r;C[i*3+1]=z.g;C[i*3+2]=z.b}g.setAttribute('uv',new T.BufferAttribute(U,2));g.setAttribute('color',new T.BufferAttribute(C,3));o.map=tex;o.vertexColors=true}else o.color=colorOf(c);
+ const m=new T.MeshStandardMaterial(o);for(const sd of c.lr?['L','R']:['']){const x=new T.Mesh(g,m);x.userData={c,sd};if(sd=='R')x.scale.y=-1;sc.add(x);M.push(x)}}
+function upd(){for(const x of M){const c=x.userData.c;let v=on[c.s]&&!hidden.has(c.id+x.userData.sd);if(c.id=='skin'||c.id=='ear'||c.id=='tail_switch')v=v&&on.integument;if(c.s=='integument'&&/hoof|dewclaw/.test(c.id))v=!hidden.has(c.id+x.userData.sd)&&(on.integument||on.muscle||on.tendon);if(c.s=='muscle'){if(c.g=='skin_muscle')v=v&&false;else if(peel<2)v=v&&c.y<=(peel?1:0)&&!(peel==0&&/obliquus_ext/.test(c.id))}if(solo)v=c.id==solo;x.visible=v}need=1}
+const LB=$('layers');for(const k in SY){const l=document.createElement('label'),n=COW.filter(c=>c.s==k).reduce((a,c)=>a+(c.lr?2:1),0);l.className='r';l.innerHTML=`<input type="checkbox" ${on[k]?'checked':''}><span class="sw" style="background:#${SY[k][1].toString(16).padStart(6,'0')}"></span><span>${SY[k][0]}</span><span>${n}</span>`;l.firstChild.onchange=e=>{on[k]=e.target.checked;solo=null;upd()};LB.append(l)}
+$('names').innerHTML=COW.map(c=>`<option value="${c.en}">${c.de}, ${c.la}</option>`).join('');
+let th0=.30,ph=.09,R=5.4,tg=new T.Vector3(0,0,.74),need=1,sel=null;
+const place=()=>{cam.position.set(tg.x+R*Math.sin(th0)*Math.cos(ph),tg.y+R*Math.cos(th0)*Math.cos(ph),tg.z+R*Math.sin(ph));cam.lookAt(tg);const r=new T.Vector3().subVectors(cam.position,tg).normalize(),s=new T.Vector3().crossVectors(cam.up,r).normalize();key.position.copy(tg).addScaledVector(r,3).addScaledVector(s,1.6).add(new T.Vector3(0,0,3));key.target.position.copy(tg);rim.position.copy(tg).addScaledVector(r,-3).addScaledVector(s,-2).add(new T.Vector3(0,0,2));need=1};
+const size=()=>{rn.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?46:26;cam.updateProjectionMatrix();need=1};addEventListener('resize',size);
+const E=rn.domElement,pt=new Map;let mv=0,pd=0;E.addEventListener('contextmenu',e=>e.preventDefault());
+E.addEventListener('pointerdown',e=>{E.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);mv=0;pd=0});
+const pan=(dx,dy)=>{const k=R*Math.tan(cam.fov*Math.PI/360)*2/innerHeight,s=new T.Vector3().setFromMatrixColumn(cam.matrix,0),u=new T.Vector3().setFromMatrixColumn(cam.matrix,1);tg.addScaledVector(s,-dx*k).addScaledVector(u,dy*k)};
+E.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];mv+=Math.abs(dx)+Math.abs(dy);if(pt.size==1){if(e.buttons&2||e.shiftKey)pan(dx,dy);else{th0-=dx*.0065;ph=Math.max(-1.5,Math.min(1.5,ph+dy*.0065))}}else{const a=[...pt.values()];pan(dx/2,dy/2);const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd)R*=pd/d;pd=d}pt.set(e.pointerId,[e.clientX,e.clientY]);R=Math.max(.25,Math.min(14,R));place()});
+const up=e=>{if(pt.has(e.pointerId)&&mv<5&&pt.size==1)pick(e);pt.delete(e.pointerId);pd=0};E.addEventListener('pointerup',up);E.addEventListener('pointercancel',e=>pt.delete(e.pointerId));
+E.addEventListener('wheel',e=>{e.preventDefault();R=Math.max(.25,Math.min(14,R*Math.exp(e.deltaY*(e.ctrlKey?.01:.0012))));place()},{passive:false});
+const rc=new T.Raycaster;function pick(e){rc.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);const h=rc.intersectObjects(M.filter(x=>x.visible),false).find(h=>planes.every(p=>p.distanceToPoint(h.point)>=0));mark(h?h.object:null)}
+function mark(x){if(sel)sel.forEach(y=>y.material.emissive.setHex(0));sel=x?M.filter(y=>y.userData.c==x.userData.c):null;if(sel)sel.forEach(y=>y.material.emissive.setHex(0x3a2410));const I=$('info');if(!x){I.style.display='none';need=1;return}const c=x.userData.c,f=v=>v>=1000?(v/1000).toFixed(v>=1e4?1:2)+' litres':Math.round(v)+' ml';$('ie').textContent=c.en;$('il').textContent=c.la;$('id').innerHTML=`<dt>German</dt><dd>${c.de}</dd>`+(c.ml?`<dt>Volume</dt><dd>${f(c.ml)}${c.lr?' per side':''}</dd>`:'')+(c.tm?`<dt>Reference</dt><dd>${f(c.tm)}, ${c.ts}</dd>`:'')+`<dt>Shape</dt><dd>${c.src}</dd>`;I.style.display='block';I._x=x;need=1}
+$('hide').onclick=()=>{const x=$('info')._x;hidden.add(x.userData.c.id+x.userData.sd);solo=null;mark(null);upd()};$('solo').onclick=()=>{solo=solo?null:$('info')._x.userData.c.id;upd()};
+$('reset').onclick=()=>{hidden.clear();solo=null;peel=2;seg('peel','2');upd()};
+$('q').onchange=e=>{const v=e.target.value.toLowerCase(),c=COW.find(c=>c.en.toLowerCase()==v)||COW.find(c=>(c.en+c.la+c.de).toLowerCase().includes(v));if(c&&v){on[c.s]=true;const x=M.find(m=>m.userData.c==c);x.geometry.computeBoundingSphere();tg.copy(x.geometry.boundingSphere.center);R=Math.max(.9,x.geometry.boundingSphere.radius*7);solo=null;upd();mark(x);place()}};
+const seg=(id,v)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v)};
+$('peel').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;seg('peel',v);peel=+v;solo=null;upd()};
+let ax='';const cut=()=>{planes.length=0;if(ax){const t=$('cut').value/1000,r={x:[-1.2,1.2],y:[-.33,.33],z:[0,1.42]}[ax],p=r[0]+(r[1]-r[0])*t,n=new T.Vector3(ax=='x'?1:0,ax=='y'?-1:0,ax=='z'?-1:0);planes.push(new T.Plane(n,ax=='x'?-p:p))}M.forEach(x=>x.material.needsUpdate=true);need=1};
+$('ax').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;seg('ax',v);ax=v;$('cut').disabled=!v;cut()};$('cut').oninput=cut;
+$('vw').onclick=e=>{const v=e.target.dataset.v;if(!v)return;[th0,ph]={L:[0,.06],R:[Math.PI,.06],F:[Math.PI/2,.06],B:[-Math.PI/2,.06],T:[0,1.49]}[v];tg.set(0,0,.74);R=5.4;place()};
+window.V={on,upd,set:(a,b,c,d)=>{th0=a;ph=b;R=c;if(d)tg.set(...d);place()},M,mark,pk:n=>{peel=n;upd()}};
+size();place();upd();$('load').remove();$('p').hidden=false;(function L(){requestAnimationFrame(L);if(need){need=0;rn.render(sc,cam)}})();
+},30);
+</script></body></html>
