@@ -1,0 +1,19 @@
+# tools, raw downloads and everything a build writes
+tools/
+sources/
+out/
+refs/
+__pycache__/
+.DS_Store
+
+# too large for git: attached to the release, fetched by setup.sh
+model/*.blend
+model/*.blend1
+model/*.glb
+model/viewer/data.js
+model/viewer/three.min.js
+model/renders/
+release/
+
+# built from light/cow_light.*
+light/preview.html
